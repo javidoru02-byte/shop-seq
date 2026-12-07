@@ -10,7 +10,7 @@ module.exports.getAll = async (req, res) => {
 };
 
 module.exports.getIdGreater = async (req, res) => {
-  res.json(await findIdGreaterThan(Brand, req.query.value));
+  res.json(await findIdGreaterThan(Brand, req.validatedQuery.value));
 };
 
 module.exports.getByTitles = async (req, res) => {

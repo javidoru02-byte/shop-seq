@@ -7,13 +7,8 @@ const findOr404 = async (Model, id, options = {}) => {
   return instance;
 };
 
-const findIdGreaterThan = async (Model, rawValue) => {
-  let value = Number(rawValue);
-  if (rawValue === undefined || rawValue === "") {
-    value = Math.floor((await Model.count()) / 2);
-  } else if (!Number.isInteger(value) || value < 0) {
-    throw createError(400, "Query param 'value' must be a non-negative integer");
-  }
+const findIdGreaterThan = async (Model, value) => {
+  value ??= Math.floor((await Model.count()) / 2);
   const data = await Model.findAll({
     where: { id: { [Op.gt]: value } },
     order: [["id", "ASC"]],

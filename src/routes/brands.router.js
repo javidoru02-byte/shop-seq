@@ -1,7 +1,7 @@
 const { Router } = require("express");
 const ctrl = require("../controllers/brands.controller");
 const validate = require("../middlewares/validate.mw");
-const { idParam, paginationQuery, brand } = require("../validation/schemas");
+const { idParam, paginationQuery, idGreaterQuery, brand } = require("../validation/schemas");
 
 const router = Router();
 
@@ -11,7 +11,7 @@ router
   .post(validate(brand.create), ctrl.create)
   .delete(validate(brand.titlesBody), ctrl.removeByTitles);
 
-router.get("/id-greater", ctrl.getIdGreater);
+router.get("/id-greater", validate(idGreaterQuery, "query"), ctrl.getIdGreater);
 router.get("/by-titles", validate(brand.titlesQuery, "query"), ctrl.getByTitles);
 
 router

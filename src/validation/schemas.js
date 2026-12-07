@@ -21,6 +21,8 @@ const paginationQuery = yup.object({
   offset: yup.number().integer().min(0).default(0),
 });
 
+const idGreaterQuery = yup.object({ value: yup.number().integer().min(0) });
+
 const brand = {
   create: yup.object({
     title: yup.string().trim().max(64).required(),
@@ -127,7 +129,12 @@ const order = {
         }),
       )
       .min(1)
-      .required(),
+      .required()
+      .test(
+        "unique-products",
+        "Duplicate productId in items",
+        (items) => !items || new Set(items.map((i) => i.productId)).size === items.length,
+      ),
   }),
   update: yup.object({ status: yup.string().oneOf(STATUSES).required() }),
   statusesQuery: yup.object({ statuses: csv(yup.string().oneOf(STATUSES)) }),
@@ -136,6 +143,7 @@ const order = {
 module.exports = {
   idParam,
   paginationQuery,
+  idGreaterQuery,
   brand,
   category,
   product,

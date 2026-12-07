@@ -1,5 +1,5 @@
 const createError = require("http-errors");
-const { Op, fn, col, literal } = require("sequelize");
+const { Op, fn, col, cast, literal } = require("sequelize");
 const { Customer, Address, Order, OrderItem, Product } = require("../db/models");
 const { findOr404, findIdGreaterThan } = require("./helpers");
 
@@ -10,7 +10,7 @@ module.exports.getAll = async (req, res) => {
 };
 
 module.exports.getIdGreater = async (req, res) => {
-  res.json(await findIdGreaterThan(Customer, req.query.value));
+  res.json(await findIdGreaterThan(Customer, req.validatedQuery.value));
 };
 
 module.exports.getByLastNames = async (req, res) => {
@@ -66,8 +66,8 @@ module.exports.getTopBuyer = async (req, res) => {
       "id",
       "firstName",
       "lastName",
-      [fn("COUNT", fn("DISTINCT", col("orders.id"))), "ordersCount"],
-      [fn("COALESCE", fn("SUM", col("orders->items.quantity")), 0), "itemsCount"],
+      [cast(fn("COUNT", fn("DISTINCT", col("orders.id"))), "INTEGER"), "ordersCount"],
+      [cast(fn("COALESCE", fn("SUM", col("orders->items.quantity")), 0), "INTEGER"), "itemsCount"],
     ],
     include: [
       {
@@ -87,17 +87,7 @@ module.exports.getTopBuyer = async (req, res) => {
     subQuery: false,
   });
   if (!rows.length) throw createError(404, "No purchases yet");
-
-  const max = Number(rows[0].ordersCount);
-  const data = rows
-    .filter((r) => Number(r.ordersCount) === max)
-    .map((r) => ({
-      ...r,
-      fullName: `${r.firstName} ${r.lastName}`,
-      ordersCount: Number(r.ordersCount),
-      itemsCount: Number(r.itemsCount),
-    }));
-  res.json({ data });
+  res.json({ data: rows.filter((r) => r.ordersCount === rows[0].ordersCount) });
 };
 
 module.exports.getMostExpensiveBuyer = async (req, res) => {

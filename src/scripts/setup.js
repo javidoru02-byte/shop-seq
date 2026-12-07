@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, "../..");
 const cli = require.resolve("sequelize-cli/lib/sequelize");
 const runCli = (...args) => execFileSync(process.execPath, [cli, ...args], { cwd: root, stdio: "inherit" });
 
-const connect = async (database) => {
+const query = async (database, sql, params) => {
   const client = new Client({
     user: config.username,
     password: config.password,
@@ -17,37 +17,40 @@ const connect = async (database) => {
     database,
   });
   await client.connect();
-  return client;
+  try {
+    return (await client.query(sql, params)).rows;
+  } finally {
+    await client.end();
+  }
+};
+
+const ensureDatabase = async () => {
+  const exists = await query("postgres", "SELECT 1 FROM pg_database WHERE datname = $1", [config.database]);
+  if (exists.length) return console.log(`Database "${config.database}" already exists`);
+  await query("postgres", `CREATE DATABASE "${config.database.replace(/"/g, '""')}"`);
+  console.log(`Database "${config.database}" created`);
+};
+
+const isSeeded = async () => {
+  const [{ seeded }] = await query(
+    config.database,
+    "SELECT EXISTS (SELECT 1 FROM brands) OR EXISTS (SELECT 1 FROM categories) OR EXISTS (SELECT 1 FROM customers) AS seeded",
+  );
+  return seeded;
 };
 
 (async () => {
   try {
-    const admin = await connect("postgres");
-    const { rowCount } = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [config.database]);
-    if (rowCount) {
-      console.log(`Database "${config.database}" already exists`);
-    } else {
-      await admin.query(`CREATE DATABASE "${config.database.replace(/"/g, '""')}"`);
-      console.log(`Database "${config.database}" created`);
-    }
-    await admin.end();
-
+    await ensureDatabase();
     runCli("db:migrate");
-
-    const db = await connect(config.database);
-    const { rows } = await db.query(
-      "SELECT EXISTS (SELECT 1 FROM brands) OR EXISTS (SELECT 1 FROM categories) OR EXISTS (SELECT 1 FROM customers) AS seeded",
-    );
-    await db.end();
-    if (rows[0].seeded) {
+    if (await isSeeded()) {
       console.log("Seed data already present, skipping seeders (use npm run db:reset to recreate)");
     } else {
       runCli("db:seed:all");
     }
     console.log("Database is ready");
   } catch (error) {
-    if (error.status !== undefined) process.exit(1);
-    console.error(`\nSetup failed: ${error.message}\nHint: ${dbHint(error)}`);
+    if (error.status === undefined) console.error(`\nSetup failed: ${error.message}\nHint: ${dbHint(error)}`);
     process.exit(1);
   }
 })();

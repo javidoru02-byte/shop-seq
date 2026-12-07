@@ -38,10 +38,7 @@ module.exports.create = async (req, res) => {
   const { customerId, status, items } = req.body;
   await findOr404(Customer, customerId);
 
-  const productIds = [...new Set(items.map((i) => i.productId))];
-  if (productIds.length !== items.length) {
-    throw createError(400, "Duplicate productId in items");
-  }
+  const productIds = items.map((i) => i.productId);
   const products = await Product.findAll({ where: { id: { [Op.in]: productIds } } });
   if (products.length !== productIds.length) {
     throw createError(404, "Some products not found");
