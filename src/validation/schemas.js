@@ -21,7 +21,13 @@ const paginationQuery = yup.object({
   offset: yup.number().integer().min(0).default(0),
 });
 
-const idGreaterQuery = yup.object({ value: yup.number().integer().min(0) });
+const idGreaterQuery = yup.object({
+  value: yup
+    .number()
+    .integer()
+    .min(0)
+    .transform((value, original) => (original === "" ? undefined : value)),
+});
 
 const brand = {
   create: yup.object({
@@ -133,7 +139,10 @@ const order = {
       .test(
         "unique-products",
         "Duplicate productId in items",
-        (items) => !items || new Set(items.map((i) => i.productId)).size === items.length,
+        (items = []) => {
+          const ids = items.map((i) => i.productId).filter(Boolean);
+          return new Set(ids).size === ids.length;
+        },
       ),
   }),
   update: yup.object({ status: yup.string().oneOf(STATUSES).required() }),
