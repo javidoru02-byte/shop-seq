@@ -1,6 +1,6 @@
-const app = require("./app");
-const { sequelize } = require("./db/models");
-const { dbHint } = require("./scripts/dbHints");
+const app = require("./src/app");
+const { sequelize } = require("./src/db/models");
+const { dbHint } = require("./src/scripts/dbHints");
 
 const PORT = Number(process.env.PORT) || 3000;
 

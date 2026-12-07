@@ -35,9 +35,11 @@ const connect = async (database) => {
     runCli("db:migrate");
 
     const db = await connect(config.database);
-    const { rows } = await db.query("SELECT COUNT(*)::int AS count FROM brands");
+    const { rows } = await db.query(
+      "SELECT EXISTS (SELECT 1 FROM brands) OR EXISTS (SELECT 1 FROM categories) OR EXISTS (SELECT 1 FROM customers) AS seeded",
+    );
     await db.end();
-    if (rows[0].count) {
+    if (rows[0].seeded) {
       console.log("Seed data already present, skipping seeders (use npm run db:reset to recreate)");
     } else {
       runCli("db:seed:all");

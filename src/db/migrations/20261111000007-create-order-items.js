@@ -15,7 +15,7 @@ module.exports = {
         allowNull: false,
         references: { model: "products", key: "id" },
         onUpdate: "CASCADE",
-        onDelete: "CASCADE",
+        onDelete: "RESTRICT",
       },
       quantity: { type: Sequelize.INTEGER, allowNull: false, defaultValue: 1 },
       price: { type: Sequelize.DECIMAL(10, 2), allowNull: false },
